@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendeurs au marché</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for market agents: direct, sturdy, quick to read in the sun
+   IDEA the régisseur's painted plan of the market: each stall a tile under its striped awning
+   PICTURE the live stall plan, coloured by tax status, at the top of the board
+   COLOUR indigo band, white ground, mango accent; leaf = paid, mango = to collect, tomato = late
+   TYPE Rubik 800 display + Inter text
+   LAYOUT title and tabs in the indigo band, figures row, stall plan full width; phone: stacked, tabs scroll */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11142b);--ink:light-dark(#151830,#eef0fa);--mut:light-dark(#5b6080,#a9aecb);--band:#1f2a6b;--bandink:#ffffff;--card:light-dark(#f5f6fb,#1a1f3d);--line:light-dark(#dfe2ee,#2c3260);--ok:light-dark(#2f8f46,#4fc06a);--due:light-dark(#c98a00,#f2b705);--late:light-dark(#d23f1f,#ff6a4a);--off:light-dark(#9aa0b8,#5d6385);--mango:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);font-weight:800;text-wrap:balance}
+h2{font-size:24px;font-weight:700;margin-bottom:14px}
+h3{font-size:18px;font-weight:700}
+header{background:var(--band);color:var(--bandink);padding:22px max(4vw,16px) 0}
+header .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px}
+header .sub{color:#c8cdf0;margin-top:6px}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;color:#dfe3ff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
+nav a:hover{background:#2c3a8a}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{padding:24px max(4vw,16px) 48px;max-width:1320px}
+section[data-v]{display:none}section[data-v].on{display:block}
+.note{font-size:13px;color:var(--mut)}
+.banner{display:none;margin:0 0 16px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--due) 18%,var(--bg));font-size:14px}
+.banner.on{display:block}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:0;border-block:1px solid var(--line);margin-bottom:24px}
+.figs div{padding:14px 16px 14px 0}
+.figs b{display:block;font:700 clamp(24px,3vw,32px)/1.1 Rubik,sans-serif;white-space:nowrap}
+.figs span{color:var(--mut);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:0 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.zone{margin-bottom:18px}
+.zone h3{margin-bottom:8px}
+.zone h3 small{font:500 14px Inter,sans-serif;color:var(--mut);margin-left:8px}
+.stalls{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.stall{--c:var(--off);all:unset;box-sizing:border-box;cursor:pointer;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:96px}
+.stall:focus-visible{outline:3px solid var(--mango);outline-offset:2px}
+.stall:hover{border-color:var(--c)}
+.stall::before{content:"";display:block;height:16px;background:repeating-linear-gradient(90deg,var(--c) 0 14px,color-mix(in srgb,var(--c) 35%,var(--bg)) 14px 28px);border-bottom:3px solid color-mix(in srgb,var(--c) 70%,#000)}
+.stall div{padding:8px 10px}
+.stall b{font:700 15px Rubik,sans-serif}
+.stall p{margin:2px 0 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stall em{font-style:normal;font-size:13px;color:var(--c);font-weight:600}
+.ok{--c:var(--ok)}.due{--c:var(--due)}.late{--c:var(--late)}.free{--c:var(--off)}.susp{--c:var(--off)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--c) 16%,var(--bg));color:var(--c)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.bar .grow{flex:1 1 220px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--mango);outline-offset:1px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--band);background:var(--band);color:#fff;cursor:pointer}
+:root[data-theme=dark] button,.dk button{border-color:#4a58b8;background:#3a479c}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.warn{background:transparent;color:var(--late);border-color:var(--late)}
+button.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel form{display:grid;gap:14px}
+.hint{font-size:14px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.hint button{margin-left:8px}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.total b{font:800 clamp(28px,4vw,36px) Rubik,sans-serif;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
+td small{display:block;color:var(--mut);font-size:13px}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+.receipt{border:2px dashed var(--line);border-radius:10px;padding:14px;margin-top:14px;font-size:15px;display:none}
+.receipt.on{display:block}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
+dialog::backdrop{background:#0b0e2a99}
+dialog .in{padding:22px;display:grid;gap:14px}
+dialog .act{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:#151830;color:#fff;padding:10px 12px 10px 18px;border-radius:10px;display:flex;gap:12px;align-items:center;transition:transform .25s;z-index:9;max-width:92vw}
+#toast.on{transform:translateX(-50%)}
+#toast button{background:var(--mango);color:#151830;border:0}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.stack td:empty{display:none}.stalls{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1 id="mname">Marché central</h1><div class="sub" id="today"></div></div>
+    <div class="sub" id="conn">Connexion à la base…</div>
+  </div>
+  <nav id="nav">
+    <a href="#tableau">Tableau</a><a href="#perception">Perception</a><a href="#retards">Retards</a><a href="#controles">Contrôles</a><a href="#vendeurs">Vendeurs</a><a href="#etals">Étals</a>
+  </nav>
+</header>
+<main>
+<div class="banner" id="banner"></div>
+
+<section data-v="tableau">
+  <div class="figs" id="figs"></div>
+  <div class="bar"><div class="grow"><h2 style="margin:0">Plan du marché</h2></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>À jour</span><span><i style="background:var(--due)"></i>Taxe du jour à percevoir</span><span><i style="background:var(--late)"></i>En retard</span><span><i style="background:var(--off)"></i>Libre ou suspendu</span></div></div>
+  <div id="plan"></div>
+  <p class="note" id="samplenote">Les vendeurs, étals et paiements affichés au départ sont des exemples : modifiez-les ou supprimez-les.</p>
+  <details class="panel" style="margin-top:24px"><summary><b>Réglages du marché</b></summary>
+    <form id="cfgf" style="margin-top:14px">
+      <div class="grid2">
+        <div><label for="cf-nom">Nom du marché</label><input id="cf-nom" required></div>
+        <div><label for="cf-taux">Taux du jour : 1 $ = … FC</label><input id="cf-taux" type="number" min="1" step="any" required></div>
+        <div><label for="cf-tarif">Taxe journalière par défaut (FC)</label><input id="cf-tarif" type="number" min="0" step="any" required></div>
+        <div><label for="cf-ferme">Jour de fermeture</label><select id="cf-ferme"><option value="-1">Aucun</option><option value="0">Dimanche</option><option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option></select></div>
+      </div>
+      <div><button>Enregistrer les réglages</button></div>
+    </form>
+  </details>
+</section>
+
+<section data-v="perception">
+  <div class="cols">
+    <div class="panel">
+      <h2>Percevoir la taxe</h2>
+      <form id="payf">
+        <div><label for="p-v">Vendeur</label><select id="p-v" required></select></div>
+        <div class="hint" id="p-hint">Choisissez un vendeur.</div>
+        <div class="grid2">
+          <div><label for="p-j">Nombre de jours</label><input id="p-j" type="number" min="1" step="1" value="1" required></div>
+          <div><label for="p-cur">Monnaie payée</label><select id="p-cur"><option value="FC">Francs congolais (FC)</option><option value="USD">Dollars ($)</option></select></div>
+          <div><label for="p-m" id="p-ml">Montant (FC)</label><input id="p-m" type="number" min="0.01" step="any" required></div>
+          <div><label for="p-mode">Mode</label><select id="p-mode"><option>Espèces</option><option>Mobile money</option><option>Ticket prépayé</option></select></div>
+          <div><label for="p-d">Date</label><input id="p-d" type="date" required></div>
+        </div>
+        <div class="note" id="p-eq"></div>
+        <div><label for="p-a">Agent percepteur</label><input id="p-a" required autocomplete="name"></div>
+        <button>Enregistrer et délivrer le reçu</button>
+      </form>
+      <div class="receipt" id="receipt"></div>
+    </div>
+    <div>
+      <div class="bar"><div class="grow"><h2 style="margin:0">Journal de caisse</h2></div><div><label for="j-d">Jour</label><input id="j-d" type="date"></div></div>
+      <div class="total panel" style="margin-bottom:14px"><span id="j-lab">Total perçu</span><b id="j-tot"></b></div>
+      <div id="journal"></div>
+    </div>
+  </div>
+</section>
+
+<section data-v="retards">
+  <h2>Vendeurs en retard de paiement</h2>
+  <div class="figs" id="rfigs"></div>
+  <div id="rlist"></div>
+</section>
+
+<section data-v="controles">
+  <div class="cols">
+    <div class="panel">
+      <h2>Nouveau contrôle</h2>
+      <form id="ctlf">
+        <div><label for="c-v">Vendeur contrôlé</label><select id="c-v" required></select></div>
+        <div class="hint" id="c-hint">Choisissez un vendeur pour voir sa situation.</div>
+        <div><label for="c-r">Constat</label><select id="c-r"><option>Conforme</option><option>Taxe non payée</option><option>Hors emplacement</option><option>Hygiène insuffisante</option><option>Occupation sans attribution</option><option>Autre</option></select></div>
+        <div class="grid2">
+          <div><label for="c-am">Amende (FC)</label><input id="c-am" type="number" min="0" step="any" value="0"></div>
+          <div><label for="c-a">Agent contrôleur</label><input id="c-a" required autocomplete="name"></div>
+        </div>
+        <div><label for="c-n">Observation</label><textarea id="c-n" rows="2"></textarea></div>
+        <button>Enregistrer le contrôle</button>
+      </form>
+    </div>
+    <div>
+      <div class="bar"><div class="grow"><h2 style="margin:0">Registre des contrôles</h2></div><div><label for="c-f">Constat</label><select id="c-f"><option value="">Tous</option><option value="nc">Non conformes</option></select></div></div>
+      <div id="clist"></div>
+    </div>
+  </div>
+</section>
+
+<section data-v="vendeurs">
+  <div class="bar">
+    <div class="grow"><label for="v-q">Rechercher</label><input id="v-q" type="search" placeholder="Nom, produit, étal, téléphone"></div>
+    <div><label for="v-s">État</label><select id="v-s"><option value="">Tous</option><option value="ok">À jour</option><option value="due">À percevoir</option><option value="late">En retard</option><option value="susp">Suspendus</option></select></div>
+    <button id="v-new">Nouveau vendeur</button>
+  </div>
+  <div id="vlist"></div>
+</section>
+
+<section data-v="etals">
+  <div class="bar"><div class="grow"><h2 style="margin:0">Étals et emplacements</h2></div><button id="e-new">Nouvel étal</button></div>
+  <div id="elist"></div>
+</section>
+</main>
+
+<dialog id="dlg"><div class="in" id="dlgin"></div></dialog>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo" class="sm">Annuler</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const TODAY=dstr(new Date());
+const fdate=s=>s?pdate(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'–';
+const nf=new Intl.NumberFormat('fr-FR');
+const S={cfg:{nom:'Marché central',taux:2800,tarif:1000,ferme:0},etals:[],vendeurs:[],paiements:[],controles:[]};
+const money=n=>nf.format(Math.round(n))+' FC';
+const nf2=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const taux=()=>Number(S.cfg.taux)||1;
+const usd=n=>nf2.format(n)+' $';
+const both=n=>money(n)+' (≈ '+usd(n/taux())+')';
+const paid=p=>p.devise==='USD'?usd(p.montantDevise):money(p.montant);
+const cash=list=>{const fc=list.filter(p=>p.devise!=='USD').reduce((a,p)=>a+Number(p.montant||0),0),us=list.filter(p=>p.devise==='USD').reduce((a,p)=>a+Number(p.montantDevise||0),0);return money(fc)+' et '+usd(us)};
+const curAmt=fc=>$('#p-cur').value==='USD'?Math.round(fc/taux()*100)/100:Math.round(fc);
+function eq(){const a=Number($('#p-m').value)||0,u=$('#p-cur').value==='USD';$('#p-ml').textContent=u?'Montant ($)':'Montant (FC)';$('#p-eq').textContent=a?(u?'Équivaut à '+money(a*taux()):'Équivaut à '+usd(a/taux()))+' au taux de 1 $ = '+nf.format(taux())+' FC.':''}
+let db=null,readOnly=false,offline=false,api=false;
+const LKEY='marche-vendeurs-v1';
+function persist(){try{localStorage.setItem(LKEY,JSON.stringify({cfg:S.cfg,etals:S.etals,vendeurs:S.vendeurs,paiements:S.paiements,controles:S.controles}))}catch(e){banner('Impossible d’enregistrer sur cet ordinateur : le navigateur bloque le stockage local.')}}
+const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- calculs ---------- */
+const etalOf=v=>S.etals.find(e=>e.id===v.etalId);
+const tarifOf=v=>Number(etalOf(v)?.tarif)||Number(S.cfg.tarif)||1;
+function marketDays(from,to){
+  if(!from||from>to)return 0;let n=0;const d=pdate(from),end=pdate(to);const f=Number(S.cfg.ferme);
+  while(d<=end){if(d.getDay()!==f)n++;d.setDate(d.getDate()+1)}return n;
+}
+const openToday=()=>pdate(TODAY).getDay()!==Number(S.cfg.ferme);
+function situation(v){
+  const t=tarifOf(v),pays=S.paiements.filter(p=>p.vendeurId===v.id);
+  const paid=pays.reduce((a,p)=>a+Number(p.montant||0),0);
+  const due=marketDays(v.debut||TODAY,TODAY)*t;
+  const solde=paid-due,dus=solde<0?Math.ceil(-solde/t-1e-9):0;
+  const retard=Math.max(0,dus-(openToday()?1:0));
+  const last=pays.map(p=>p.date).sort().pop()||'';
+  const today=pays.filter(p=>p.date===TODAY).reduce((a,p)=>a+Number(p.montant||0),0);
+  const st=v.statut==='suspendu'?'susp':dus===0?'ok':retard===0?'due':'late';
+  return {t,paid,solde,dus,retard,last,today,st};
+}
+const stLabel=(s)=>({ok:'À jour',due:'À percevoir',late:'En retard',susp:'Suspendu',free:'Libre'}[s.st||s])+(s.st==='late'?' · '+s.retard+(s.retard>1?' jours':' jour'):'');
+const pill=s=>`<span class="pill ${s.st}">${esc(stLabel(s))}</span>`;
+const byName=(a,b)=>String(a.nom).localeCompare(String(b.nom),'fr');
+const actifs=()=>S.vendeurs.filter(v=>v.statut!=='suspendu').sort(byName);
+
+/* ---------- écriture ---------- */
+async function apiCall(method,qs,body){
+  const r=await fetch('api.php?'+qs,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const j=await r.json().catch(()=>({error:'Réponse illisible du serveur PHP ('+r.status+').'}));
+  if(!r.ok||j.error)throw {code:'api',message:j.error||('Erreur '+r.status)};
+  return j;
+}
+async function loadAll(){
+  const j=await apiCall('GET','action=all');
+  for(const k of ['etals','vendeurs','paiements','controles'])S[k]=Array.isArray(j[k])?j[k]:[];
+  if(j.cfg)S.cfg={...S.cfg,...j.cfg};
+  render();
+}
+async function save(col,obj){
+  const {id,...data}=obj;
+  if(api){try{await apiCall('POST','col='+col,{id:id||col[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...data});await loadAll()}catch(e){fail(e);throw e}return}
+  if(!db||offline){const arr=S[col];if(id){const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]={id,...data};else arr.push({id,...data})}else arr.push({id:'L'+Date.now()+Math.random().toString(36).slice(2,6),...data});persist();render();return}
+  try{if(id)await db.collection(col).doc(id).set(data);else await db.collection(col).add(data)}
+  catch(e){fail(e);throw e}
+}
+async function del(col,id){
+  if(api){try{await apiCall('DELETE','col='+col+'&id='+encodeURIComponent(id));await loadAll()}catch(e){fail(e);throw e}return}
+  if(!db||offline){S[col]=S[col].filter(x=>x.id!==id);persist();render();return}
+  try{await db.collection(col).doc(id).delete()}catch(e){fail(e);throw e}
+}
+function fail(e){
+  if(e&&e.code==='api'){banner(e.message);return}
+  if(e&&e.code==='invalid_argument'){readOnly=true;banner('Vous consultez ce registre en lecture seule : vos modifications ne sont pas enregistrées. Demandez au propriétaire un accès Contributeur.')}
+  else if(e&&e.code==='quota_exceeded')banner('La base est pleine : supprimez d’anciens enregistrements avant d’en ajouter.');
+  else banner('Enregistrement impossible pour le moment. Réessayez dans un instant.');
+}
+function banner(t){const b=$('#banner');b.textContent=t;b.classList.toggle('on',!!t)}
+let undoFn=null,tTimer;
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('on'),6000)}
+$('#tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('#toast').classList.remove('on')};
+async function remove(col,item,label){const {id,...data}=item;await del(col,id);toast(label+' supprimé.',()=>save(col,{id,...data}))}
+
+/* ---------- rendu ---------- */
+function vopts(sel,keep){
+  const cur=keep??sel.value;
+  sel.innerHTML='<option value="">Choisir…</option>'+actifs().map(v=>`<option value="${esc(v.id)}">${esc(v.nom)} — ${esc(etalOf(v)?.code||'sans étal')}</option>`).join('');
+  sel.value=S.vendeurs.some(v=>v.id===cur)?cur:'';
+}
+function renderBoard(){
+  const act=actifs(),sits=act.map(v=>({v,s:situation(v)}));
+  const percu=S.paiements.filter(p=>p.date===TODAY).reduce((a,p)=>a+Number(p.montant||0),0);
+  const attendu=openToday()?sits.reduce((a,x)=>a+x.s.t,0):0;
+  const late=sits.filter(x=>x.s.st==='late');
+  const impaye=late.reduce((a,x)=>a+(-x.s.solde-(openToday()?x.s.t:0)),0);
+  const occ=new Set(act.map(v=>v.etalId));
+  const ctl=S.controles.filter(c=>String(c.date).slice(0,10)===TODAY);
+  $('#figs').innerHTML=[
+    [money(percu),'perçu aujourd’hui sur '+money(attendu)+' attendus · en caisse '+cash(S.paiements.filter(p=>p.date===TODAY))],
+    [sits.filter(x=>x.s.st==='ok').length+' / '+act.length,'vendeurs à jour'],
+    [late.length+'',late.length?'en retard, '+both(impaye)+' d’arriérés':'vendeur en retard'],
+    [S.etals.filter(e=>occ.has(e.id)).length+' / '+S.etals.length,'étals occupés'],
+    [ctl.length+'','contrôles aujourd’hui, '+ctl.filter(c=>c.resultat!=='Conforme').length+' non conformes']
+  ].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const zones=[...new Set(S.etals.map(e=>e.zone||'Sans zone'))].sort((a,b)=>a.localeCompare(b,'fr'));
+  $('#plan').innerHTML=zones.length?zones.map(z=>{
+    const es=S.etals.filter(e=>(e.zone||'Sans zone')===z).sort((a,b)=>String(a.code).localeCompare(String(b.code),'fr',{numeric:true}));
+    return `<div class="zone"><h3>${esc(z)}<small>${es.length} étals</small></h3><div class="stalls">${es.map(e=>{
+      const v=S.vendeurs.find(x=>x.etalId===e.id&&x.statut!=='suspendu')||S.vendeurs.find(x=>x.etalId===e.id);
+      if(!v)return `<button class="stall free" data-e="${esc(e.id)}"><div><b>${esc(e.code)}</b><p>Libre</p><em>${esc(money(e.tarif||S.cfg.tarif))} / jour</em></div></button>`;
+      const s=situation(v);
+      const em=s.st==='late'?'Doit '+money(-s.solde):s.st==='due'?'À percevoir '+money(s.t):s.st==='susp'?'Suspendu':'Payé'+(s.today?' aujourd’hui':'');
+      return `<button class="stall ${s.st}" data-v="${esc(v.id)}"><div><b>${esc(e.code)}</b><p>${esc(v.nom)}</p><em>${esc(em)}</em></div></button>`;
+    }).join('')}</div></div>`}).join(''):'<div class="empty">Aucun étal. Ajoutez vos emplacements dans l’onglet Étals.</div>';
+  $('#samplenote').style.display=S.vendeurs.some(v=>v.exemple)?'':'none';
+}
+function hint(v){
+  if(!v)return 'Choisissez un vendeur.';
+  const s=situation(v);
+  let t=`${pill(s)} Taxe ${esc(money(s.t))} / jour · dernier paiement ${esc(fdate(s.last))}.`;
+  if(s.solde<0)t+=` Doit <b>${esc(both(-s.solde))}</b> (${s.dus} jour${s.dus>1?'s':''}).`;
+  else if(s.solde>0)t+=` Avance de ${esc(money(s.solde))}.`;
+  return t;
+}
+function renderPay(){
+  const v=S.vendeurs.find(x=>x.id===$('#p-v').value),s=v&&situation(v);
+  $('#p-hint').innerHTML=hint(v)+(s&&s.dus>1?` <button type="button" class="sm ghost" id="p-all">Solder ${s.dus} jours</button>`:'');
+  const jd=$('#j-d').value||TODAY,list=S.paiements.filter(p=>p.date===jd).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  $('#j-lab').textContent='Total perçu le '+fdate(jd)+' · '+list.length+' reçu'+(list.length>1?'s':'')+' · en caisse '+cash(list);
+  $('#j-tot').textContent=money(list.reduce((a,p)=>a+Number(p.montant||0),0));
+  $('#journal').innerHTML=list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Reçu</th><th>Vendeur</th><th class="n">Jours</th><th class="n">Montant</th><th>Agent</th><th></th></tr></thead><tbody>${list.map(p=>{const pv=S.vendeurs.find(x=>x.id===p.vendeurId);return `<tr><td>${esc(p.recu)}<small>${esc(p.mode)}</small></td><td>${esc(pv?.nom||'Vendeur supprimé')}<small>${esc(pv?etalOf(pv)?.code||'':'')}</small></td><td class="n">${esc(p.jours)}</td><td class="n">${esc(paid(p))}${p.devise==='USD'?`<small>${esc(money(p.montant))}</small>`:''}</td><td>${esc(p.agent)}</td><td><button class="sm warn" data-delp="${esc(p.id)}">Annuler</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucun paiement enregistré ce jour-là.</div>';
+}
+function renderLate(){
+  const rows=actifs().map(v=>({v,s:situation(v)})).filter(x=>x.s.st==='late').sort((a,b)=>b.s.retard-a.s.retard);
+  const tot=rows.reduce((a,x)=>a+(-x.s.solde),0);
+  $('#rfigs').innerHTML=`<div><b>${rows.length}</b><span>vendeurs en retard</span></div><div><b>${esc(money(tot))}</b><span>dû au total (≈ ${esc(usd(tot/taux()))}), taxe du jour comprise</span></div><div><b>${rows.filter(x=>x.s.retard>=7).length}</b><span>avec 7 jours de retard ou plus</span></div>`;
+  $('#rlist').innerHTML=rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Vendeur</th><th>Étal</th><th>Téléphone</th><th class="n">Retard</th><th class="n">Montant dû</th><th>Dernier paiement</th><th></th></tr></thead><tbody>${rows.map(({v,s})=>`<tr><td>${esc(v.nom)}<small>${esc(v.produit)}</small></td><td>${esc(etalOf(v)?.code||'–')}</td><td style="white-space:nowrap">${esc(v.telephone||'–')}</td><td class="n">${s.retard} j</td><td class="n"><b>${esc(money(-s.solde))}</b></td><td>${esc(fdate(s.last))}</td><td><button class="sm" data-pay="${esc(v.id)}">Encaisser</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucun vendeur en retard. Tout le monde est à jour.</div>';
+}
+function renderCtl(){
+  $('#c-hint').innerHTML=hint(S.vendeurs.find(x=>x.id===$('#c-v').value)).replace('Choisissez un vendeur.','Choisissez un vendeur pour voir sa situation.');
+  const f=$('#c-f').value;
+  const list=S.controles.filter(c=>!f||c.resultat!=='Conforme').sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,60);
+  $('#clist').innerHTML=list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Vendeur</th><th>Constat</th><th class="n">Amende</th><th>Agent</th><th></th></tr></thead><tbody>${list.map(c=>{const v=S.vendeurs.find(x=>x.id===c.vendeurId);const bad=c.resultat!=='Conforme';return `<tr><td style="white-space:nowrap">${esc(fdate(String(c.date).slice(0,10)))}<small>${esc(String(c.date).slice(11,16))}</small></td><td>${esc(v?.nom||'Vendeur supprimé')}<small>${esc(c.etal||'')}</small></td><td><span class="pill ${bad?'late':'ok'}">${esc(c.resultat)}</span>${c.situation?`<small>Situation : ${esc(c.situation)}</small>`:''}${c.note?`<small>${esc(c.note)}</small>`:''}</td><td class="n">${Number(c.amende)?esc(money(c.amende)):'–'}</td><td>${esc(c.agent)}</td><td><button class="sm warn" data-delc="${esc(c.id)}">Supprimer</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucun contrôle enregistré.</div>';
+}
+function renderVend(){
+  const q=$('#v-q').value.trim().toLowerCase(),f=$('#v-s').value;
+  const rows=[...S.vendeurs].sort(byName).map(v=>({v,s:situation(v)})).filter(({v,s})=>(!f||s.st===f)&&(!q||[v.nom,v.produit,v.telephone,v.carte,etalOf(v)?.code].join(' ').toLowerCase().includes(q)));
+  $('#vlist').innerHTML=rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Vendeur</th><th>Étal</th><th>Téléphone</th><th>Depuis</th><th class="n">Solde</th><th>État</th></tr></thead><tbody>${rows.map(({v,s})=>`<tr class="click" data-v="${esc(v.id)}" tabindex="0"><td>${esc(v.nom)}<small>${esc(v.produit)}${v.carte?' · carte '+esc(v.carte):''}</small></td><td>${esc(etalOf(v)?.code||'–')}<small>${esc(etalOf(v)?.zone||'')}</small></td><td style="white-space:nowrap">${esc(v.telephone||'–')}</td><td style="white-space:nowrap">${esc(fdate(v.debut))}</td><td class="n" style="color:${s.solde<0?'var(--late)':'inherit'}">${esc(money(s.solde))}</td><td>${pill(s)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${S.vendeurs.length?'Aucun vendeur ne correspond à la recherche.':'Aucun vendeur enregistré. Commencez par « Nouveau vendeur ».'}</div>`;
+}
+function renderEtals(){
+  const es=[...S.etals].sort((a,b)=>String(a.code).localeCompare(String(b.code),'fr',{numeric:true}));
+  $('#elist').innerHTML=es.length?`<div class="scroll"><table class="stack"><thead><tr><th>Étal</th><th>Zone</th><th>Surface</th><th class="n">Taxe / jour</th><th>Occupant</th><th></th></tr></thead><tbody>${es.map(e=>{const v=S.vendeurs.find(x=>x.etalId===e.id);return `<tr><td><b>${esc(e.code)}</b></td><td>${esc(e.zone)}</td><td>${e.surface?esc(e.surface)+' m²':'–'}</td><td class="n">${esc(money(e.tarif||S.cfg.tarif))}</td><td>${v?esc(v.nom)+(v.statut==='suspendu'?' <small>suspendu</small>':''):'<span class="pill free">Libre</span>'}</td><td><button class="sm ghost" data-ee="${esc(e.id)}">Modifier</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucun étal enregistré. Ajoutez le premier emplacement.</div>';
+}
+function render(){
+  $('#mname').textContent=S.cfg.nom;
+  $('#today').textContent=pdate(TODAY).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(openToday()?'':' · marché fermé');
+  vopts($('#p-v'));vopts($('#c-v'));
+  renderBoard();renderPay();renderLate();renderCtl();renderVend();renderEtals();
+  if(document.activeElement?.closest?.('#cfgf'))return;
+  $('#cf-nom').value=S.cfg.nom;$('#cf-taux').value=S.cfg.taux;$('#cf-tarif').value=S.cfg.tarif;$('#cf-ferme').value=String(S.cfg.ferme);
+}
+
+/* ---------- fiches et formulaires ---------- */
+const dlg=$('#dlg'),dlgin=$('#dlgin');
+function openDlg(html){dlgin.innerHTML=html;try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}
+function closeDlg(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+function fiche(id){
+  const v=S.vendeurs.find(x=>x.id===id);if(!v)return;const s=situation(v),e=etalOf(v);
+  const pays=S.paiements.filter(p=>p.vendeurId===id).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
+  const ctl=S.controles.filter(c=>c.vendeurId===id).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3);
+  openDlg(`<h2 style="margin:0">${esc(v.nom)}</h2><div>${pill(s)}</div>
+  <dl><dt>Étal</dt><dd>${esc(e?e.code+' · '+e.zone:'Aucun')}</dd><dt>Produits</dt><dd>${esc(v.produit||'–')}</dd><dt>Téléphone</dt><dd>${esc(v.telephone||'–')}</dd><dt>Carte vendeur</dt><dd>${esc(v.carte||'–')}</dd><dt>Taxé depuis</dt><dd>${esc(fdate(v.debut))}</dd><dt>Taxe / jour</dt><dd>${esc(money(s.t))}</dd><dt>Payé au total</dt><dd>${esc(money(s.paid))}</dd><dt>Solde</dt><dd><b style="color:${s.solde<0?'var(--late)':'inherit'}">${esc(money(s.solde))}</b></dd></dl>
+  <div><h3>Derniers paiements</h3>${pays.length?pays.map(p=>`<div class="note">${esc(fdate(p.date))} · ${esc(paid(p))} · ${esc(p.recu)}</div>`).join(''):'<div class="note">Aucun paiement.</div>'}</div>
+  <div><h3>Derniers contrôles</h3>${ctl.length?ctl.map(c=>`<div class="note">${esc(fdate(String(c.date).slice(0,10)))} · ${esc(c.resultat)}${Number(c.amende)?' · amende '+esc(money(c.amende)):''}</div>`).join(''):'<div class="note">Aucun contrôle.</div>'}</div>
+  <div class="act"><button class="ghost" data-close>Fermer</button><button class="ghost" data-edit="${esc(id)}">Modifier</button><button class="ghost" data-ctl="${esc(id)}">Contrôler</button>${v.statut!=='suspendu'?`<button data-pay="${esc(id)}">Encaisser</button>`:''}</div>`);
+}
+function vendForm(v){
+  v=v||{statut:'actif',debut:TODAY};
+  const taken=new Set(S.vendeurs.filter(x=>x.id!==v.id&&x.etalId).map(x=>x.etalId));
+  const es=S.etals.filter(e=>!taken.has(e.id)).sort((a,b)=>String(a.code).localeCompare(String(b.code),'fr',{numeric:true}));
+  openDlg(`<h2 style="margin:0">${v.id?'Modifier le vendeur':'Enregistrer un vendeur'}</h2>
+  <form id="vf" style="display:grid;gap:14px">
+  <div><label for="f-nom">Nom complet *</label><input id="f-nom" required value="${esc(v.nom)}"></div>
+  <div class="grid2"><div><label for="f-tel">Téléphone</label><input id="f-tel" type="tel" value="${esc(v.telephone)}"></div><div><label for="f-carte">N° carte vendeur</label><input id="f-carte" value="${esc(v.carte)}"></div></div>
+  <div><label for="f-prod">Produits vendus</label><input id="f-prod" value="${esc(v.produit)}"></div>
+  <div class="grid2"><div><label for="f-etal">Étal attribué</label><select id="f-etal"><option value="">Aucun</option>${es.map(e=>`<option value="${esc(e.id)}"${e.id===v.etalId?' selected':''}>${esc(e.code)} · ${esc(e.zone)} · ${esc(money(e.tarif||S.cfg.tarif))}</option>`).join('')}</select></div>
+  <div><label for="f-deb">Taxé à partir du</label><input id="f-deb" type="date" required value="${esc(v.debut)}"></div></div>
+  <div><label for="f-st">Statut</label><select id="f-st"><option value="actif">Actif</option><option value="suspendu"${v.statut==='suspendu'?' selected':''}>Suspendu</option></select></div>
+  <div class="act">${v.id?`<button type="button" class="warn" data-delv="${esc(v.id)}">Supprimer</button>`:''}<button type="button" class="ghost" data-close>Fermer</button><button>Enregistrer</button></div></form>`);
+  $('#vf').onsubmit=async ev=>{ev.preventDefault();
+    const o={...v,nom:$('#f-nom').value.trim(),telephone:$('#f-tel').value.trim(),carte:$('#f-carte').value.trim(),produit:$('#f-prod').value.trim(),etalId:$('#f-etal').value,debut:$('#f-deb').value,statut:$('#f-st').value};
+    delete o.exemple;if(!o.nom)return;
+    try{await save('vendeurs',o);closeDlg();toast(v.id?'Fiche mise à jour.':'Vendeur enregistré.')}catch(e){}
+  };
+}
+function etalForm(e){
+  e=e||{tarif:S.cfg.tarif};
+  const zones=[...new Set(S.etals.map(x=>x.zone).filter(Boolean))];
+  openDlg(`<h2 style="margin:0">${e.id?'Modifier l’étal':'Nouvel étal'}</h2>
+  <form id="ef" style="display:grid;gap:14px"><div class="grid2"><div><label for="g-code">Code *</label><input id="g-code" required value="${esc(e.code)}" placeholder="A-07"></div>
+  <div><label for="g-zone">Zone *</label><input id="g-zone" required list="g-zl" value="${esc(e.zone)}"><datalist id="g-zl">${zones.map(z=>`<option value="${esc(z)}">`).join('')}</datalist></div>
+  <div><label for="g-surf">Surface (m²)</label><input id="g-surf" type="number" min="0" step="any" value="${esc(e.surface)}"></div>
+  <div><label for="g-tarif">Taxe journalière *</label><input id="g-tarif" type="number" min="0" step="any" required value="${esc(e.tarif)}"></div></div>
+  <div class="act">${e.id?`<button type="button" class="warn" data-dele="${esc(e.id)}">Supprimer</button>`:''}<button type="button" class="ghost" data-close>Fermer</button><button>Enregistrer</button></div></form>`);
+  $('#ef').onsubmit=async ev=>{ev.preventDefault();
+    const o={...e,code:$('#g-code').value.trim(),zone:$('#g-zone').value.trim(),surface:Number($('#g-surf').value)||0,tarif:Number($('#g-tarif').value)||0};
+    if(S.etals.some(x=>x.id!==e.id&&String(x.code).toLowerCase()===o.code.toLowerCase())){toast('Ce code d’étal existe déjà.');return}
+    try{await save('etals',o);closeDlg();toast('Étal enregistré.')}catch(err){}
+  };
+}
+
+/* ---------- événements ---------- */
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('[data-v],[data-e],[data-pay],[data-ctl],[data-edit],[data-close],[data-delv],[data-dele],[data-ee],[data-delp],[data-delc],#p-all');if(!t)return;
+  const d=t.dataset;
+  if(t.id==='p-all'){const v=S.vendeurs.find(x=>x.id===$('#p-v').value);if(v){const s=situation(v);$('#p-j').value=s.dus;$('#p-m').value=curAmt(-s.solde);eq()}return}
+  if('close' in d)return closeDlg();
+  if(d.pay){closeDlg();location.hash='perception';$('#p-v').value=d.pay;$('#p-j').value=1;$('#p-m').value=curAmt(tarifOf(S.vendeurs.find(x=>x.id===d.pay)));eq();renderPay();$('#p-j').focus();return}
+  if(d.ctl){closeDlg();location.hash='controles';$('#c-v').value=d.ctl;renderCtl();$('#c-r').focus();return}
+  if(d.edit){vendForm(S.vendeurs.find(x=>x.id===d.edit));return}
+  if(d.ee){etalForm(S.etals.find(x=>x.id===d.ee));return}
+  if(d.e){etalForm(S.etals.find(x=>x.id===d.e));return}
+  if(d.v&&t.tagName!=='SECTION'){fiche(d.v);return}
+  try{
+    if(d.delv){const v=S.vendeurs.find(x=>x.id===d.delv);closeDlg();await remove('vendeurs',v,'Vendeur')}
+    if(d.dele){if(S.vendeurs.some(x=>x.etalId===d.dele)){toast('Libérez d’abord cet étal en changeant l’étal du vendeur.');return}closeDlg();await remove('etals',S.etals.find(x=>x.id===d.dele),'Étal')}
+    if(d.delp)await remove('paiements',S.paiements.find(x=>x.id===d.delp),'Paiement');
+    if(d.delc)await remove('controles',S.controles.find(x=>x.id===d.delc),'Contrôle');
+  }catch(e){}
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('tr.click'))fiche(ev.target.dataset.v)});
+$('#v-new').onclick=()=>vendForm();$('#e-new').onclick=()=>etalForm();
+$('#v-q').oninput=renderVend;$('#v-s').onchange=renderVend;$('#c-f').onchange=renderCtl;$('#j-d').onchange=renderPay;
+$('#p-v').onchange=()=>{const v=S.vendeurs.find(x=>x.id===$('#p-v').value);if(v){$('#p-j').value=1;$('#p-m').value=curAmt(tarifOf(v))}eq();renderPay()};
+const reAmt=()=>{const v=S.vendeurs.find(x=>x.id===$('#p-v').value);if(v)$('#p-m').value=curAmt(Math.max(1,Number($('#p-j').value)||1)*tarifOf(v));eq()};
+$('#p-j').oninput=reAmt;$('#p-cur').onchange=reAmt;$('#p-m').oninput=eq;
+$('#c-v').onchange=renderCtl;
+$('#p-d').value=TODAY;$('#j-d').value=TODAY;
+$('#p-a').value=$('#c-a').value=LS.get('agent');
+$('#payf').onsubmit=async ev=>{ev.preventDefault();
+  const v=S.vendeurs.find(x=>x.id===$('#p-v').value);if(!v)return;
+  const date=$('#p-d').value||TODAY,agent=$('#p-a').value.trim();LS.set('agent',agent);
+  const recu='R'+date.replace(/-/g,'').slice(2)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+  const dev=$('#p-cur').value,amt=Number($('#p-m').value)||0;
+  const p={vendeurId:v.id,date,jours:Number($('#p-j').value)||1,devise:dev,montantDevise:amt,taux:taux(),montant:dev==='USD'?Math.round(amt*taux()):amt,mode:$('#p-mode').value,agent,recu,ts:Date.now()};
+  try{await save('paiements',p)}catch(e){return}
+  const txt=`${S.cfg.nom}\nReçu ${recu} du ${fdate(date)}\n${v.nom} · étal ${etalOf(v)?.code||'–'}\nTaxe journalière : ${p.jours} jour${p.jours>1?'s':''}\nMontant : ${paid(p)}${dev==='USD'?' (soit '+money(p.montant)+' au taux de '+nf.format(p.taux)+' FC)':''} · ${p.mode}\nAgent : ${agent}`;
+  const r=$('#receipt');r.innerHTML=`<b>Reçu ${esc(recu)}</b><div style="white-space:pre-line">${esc(txt.split('\n').slice(2).join('\n'))}</div><p><button type="button" class="sm ghost" id="r-copy">Copier le reçu</button></p>`;r.classList.add('on');
+  $('#r-copy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Reçu copié.')}catch(e){toast('Copie refusée par le navigateur.')}};
+  $('#p-v').value='';$('#p-m').value='';eq();renderPay();toast('Paiement de '+paid(p)+' enregistré.');
+};
+$('#ctlf').onsubmit=async ev=>{ev.preventDefault();
+  const v=S.vendeurs.find(x=>x.id===$('#c-v').value);if(!v)return;const s=situation(v);
+  const agent=$('#c-a').value.trim();LS.set('agent',agent);const n=new Date();
+  const c={vendeurId:v.id,etal:etalOf(v)?.code||'',date:dstr(n)+'T'+pad(n.getHours())+':'+pad(n.getMinutes()),resultat:$('#c-r').value,amende:Number($('#c-am').value)||0,note:$('#c-n').value.trim(),agent,situation:stLabel(s)};
+  try{await save('controles',c)}catch(e){return}
+  $('#c-n').value='';$('#c-am').value=0;$('#c-r').value='Conforme';$('#c-v').value='';renderCtl();toast('Contrôle enregistré.');
+};
+$('#cfgf').onsubmit=async ev=>{ev.preventDefault();
+  const c={nom:$('#cf-nom').value.trim(),taux:Number($('#cf-taux').value)||1,tarif:Number($('#cf-tarif').value)||0,ferme:Number($('#cf-ferme').value)};
+  if(api){try{await apiCall('POST','col=config',c);await loadAll();banner('');toast('Réglages enregistrés dans la base MySQL.')}catch(e){fail(e)}return}
+  if(!db||offline){S.cfg=c;persist();render();toast('Réglages enregistrés sur cet ordinateur.');return}
+  try{await db.doc('config/marche').set(c);toast('Réglages enregistrés.')}catch(e){fail(e)}
+};
+
+/* ---------- navigation ---------- */
+const views=['tableau','perception','retards','controles','vendeurs','etals'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'tableau';
+  document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
+addEventListener('hashchange',route);route();render();
+
+/* ---------- base partagée ---------- */
+const conn=$('#conn');
+const timer=setTimeout(()=>{conn.textContent='Base injoignable pour l’instant';banner('Les données partagées ne répondent pas encore : ce qui s’affiche peut être incomplet.')},10000);
+let ready=0;
+(async()=>{
+  if(!window.claude&&location.protocol.startsWith('http')){
+    clearTimeout(timer);
+    try{await loadAll();api=true;conn.textContent='Base MySQL (XAMPP)';banner('')}
+    catch(e){conn.textContent='Base MySQL injoignable';banner((e&&e.message)||'Le serveur PHP ne répond pas. Vérifiez qu’Apache et MySQL sont démarrés dans XAMPP.');return}
+    setInterval(()=>{if(!document.hidden&&!dlg.open)loadAll().catch(()=>{})},15000);
+    return;
+  }
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);offline=true;conn.textContent='Données enregistrées sur cet ordinateur';try{const L=JSON.parse(localStorage.getItem(LKEY)||'null');if(L)for(const k of ['cfg','etals','vendeurs','paiements','controles'])if(L[k])S[k]=L[k]}catch(e){};render();return}
+  const onErr=e=>{clearTimeout(timer);conn.textContent='Connexion interrompue';banner('La connexion à la base a été interrompue. Rechargez la page pour la rétablir.')};
+  for(const col of ['etals','vendeurs','paiements','controles']){
+    db.collection(col).onSnapshot(snap=>{
+      S[col]=snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(!snap.metadata.fromCache&&++ready>=4){clearTimeout(timer);conn.textContent='Données partagées à jour';if(!readOnly)banner('')}
+      render();
+    },onErr);
+  }
+  db.doc('config/marche').onSnapshot(d=>{if(d.exists)S.cfg={...S.cfg,...d.data()};render()},onErr);
+  try{const u=await window.claude.use('user');const w=u&&await u.can?.('data.write');if(w===false){readOnly=true;banner('Vous consultez ce registre en lecture seule.')}}catch(e){}
+})();
+}
+</script>
+</body>
+</html>
