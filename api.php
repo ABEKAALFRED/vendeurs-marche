@@ -2,6 +2,8 @@
 /*
  * Vendeurs au marché : API PHP pour XAMPP (MySQL / MariaDB)
  *
+ *   POST   api.php?action=login          se connecter (obligatoire pour tout le reste)
+ *   POST   api.php?action=logout         se déconnecter
  *   GET    api.php?action=all            toutes les données
  *   POST   api.php?col=vendeurs          créer ou modifier (corps JSON avec "id")
  *   POST   api.php?col=config            enregistrer les réglages
@@ -112,11 +114,65 @@ function fromRow(string $col, array $row): array {
     return $out;
 }
 
+/* ---------- connexion des agents ---------- */
+function openSession(): void {
+    ini_set('session.use_strict_mode', '1');
+    session_name('marche_session');
+    session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Strict']);
+    session_start();
+}
+// Crée la table des comptes ; si elle est vide, y ajoute le compte de config.local.php
+function prepareAccounts(PDO $pdo): void {
+    $pdo->exec('CREATE TABLE IF NOT EXISTS utilisateurs (
+        identifiant  VARCHAR(60)  NOT NULL PRIMARY KEY,
+        hash         VARCHAR(255) NOT NULL,
+        echecs       INT          NOT NULL DEFAULT 0,
+        bloque_jusqu DATETIME     NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    if ($pdo->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0) return;
+    $file = __DIR__ . '/config.local.php';
+    if (!is_file($file)) fail('Aucun compte n’est défini : créez config.local.php (voir README.md).', 500);
+    $account = require $file;
+    $pdo->prepare('INSERT INTO utilisateurs (identifiant, hash) VALUES (?, ?)')
+        ->execute([$account['identifiant'], $account['hash']]);
+}
+function login(PDO $pdo): void {
+    $in = json_decode(file_get_contents('php://input'), true);
+    $name = trim((string)($in['identifiant'] ?? ''));
+    prepareAccounts($pdo);
+    $q = $pdo->prepare('SELECT *, (bloque_jusqu > NOW()) AS bloque FROM utilisateurs WHERE identifiant = ?');
+    $q->execute([$name]);
+    $user = $q->fetch();
+    if ($user && $user['bloque']) fail('Trop d’essais. Attendez une minute avant de recommencer.', 429);
+    if (!$user || !password_verify((string)($in['motdepasse'] ?? ''), $user['hash'])) {
+        // À partir de 5 échecs, le compte est bloqué une minute après chaque erreur
+        $pdo->prepare('UPDATE utilisateurs SET echecs = echecs + 1,
+            bloque_jusqu = IF(echecs >= 5, NOW() + INTERVAL 1 MINUTE, NULL) WHERE identifiant = ?')->execute([$name]);
+        fail('Nom d’utilisateur ou mot de passe incorrect.', 403);
+    }
+    $pdo->prepare('UPDATE utilisateurs SET echecs = 0, bloque_jusqu = NULL WHERE identifiant = ?')->execute([$user['identifiant']]);
+    session_regenerate_id(true);
+    $_SESSION['identifiant'] = $user['identifiant'];
+    reply(['ok' => true]);
+}
+
 /* ---------- requête ---------- */
 try {
-    $pdo = connect();
+    openSession();
     $method = $_SERVER['REQUEST_METHOD'];
+    $action = $_GET['action'] ?? '';
     $col = $_GET['col'] ?? '';
+
+    if ($method === 'POST' && $action === 'logout') {
+        $_SESSION = [];
+        session_destroy();
+        reply(['ok' => true]);
+    }
+    if ($method === 'POST' && $action === 'login') login(connect());
+    if (empty($_SESSION['identifiant'])) fail('Connectez-vous pour continuer.', 401);
+    session_write_close();
+
+    $pdo = connect();
 
     if ($method === 'GET' && ($_GET['action'] ?? '') === 'all') {
         $out = [];

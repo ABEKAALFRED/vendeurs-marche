@@ -27,6 +27,20 @@ Au premier chargement, `api.php` crée la base `marche_vendeurs` à partir de `i
 
 Les paramètres de connexion sont en haut de `api.php` (par défaut ceux de XAMPP : utilisateur `root`, sans mot de passe).
 
+## Connexion
+
+Avec XAMPP, il faut se connecter pour voir et modifier les données. Le compte n'est pas dans ce dépôt. Pour le créer sur une nouvelle installation :
+
+1. Calculez l'empreinte du mot de passe : `C:\xampp\php\php.exe -r "echo password_hash('votre-mot-de-passe', PASSWORD_DEFAULT);"`
+2. À côté de `api.php`, créez `config.local.php` :
+
+```php
+<?php
+return ['identifiant' => 'votre-nom', 'hash' => 'empreinte obtenue'];
+```
+
+Le compte est copié dans la table `utilisateurs` à la première connexion. Pour changer ensuite le mot de passe, modifiez `config.local.php`, puis videz la table `utilisateurs` dans phpMyAdmin.
+
 ## Autres façons de l'ouvrir
 
 - **Fichier ouvert directement** (`file:///…`) : les données sont gardées dans le navigateur, sur cet ordinateur seulement.

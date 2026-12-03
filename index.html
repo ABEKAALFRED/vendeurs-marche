@@ -94,6 +94,13 @@ dt{color:var(--mut)}dd{margin:0}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.stack td:empty{display:none}.stalls{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+#login{display:none;max-width:420px;margin:48px auto;width:calc(100% - 32px)}
+.ask #login{display:block}
+.locked main,.locked nav{display:none}
+.locked header{padding-bottom:22px}
+#login .err{color:var(--late);font-size:15px}
+#login .err:empty{display:none}
+#logout{display:none;margin-left:12px;background:transparent;border-color:#8f9ae0;color:#fff}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -101,12 +108,21 @@ dt{color:var(--mut)}dd{margin:0}
 <header>
   <div class="top">
     <div><h1 id="mname">Marché central</h1><div class="sub" id="today"></div></div>
-    <div class="sub" id="conn">Connexion à la base…</div>
+    <div class="sub"><span id="conn">Connexion à la base…</span><button type="button" class="sm" id="logout">Se déconnecter</button></div>
   </div>
   <nav id="nav">
     <a href="#tableau">Tableau</a><a href="#perception">Perception</a><a href="#retards">Retards</a><a href="#controles">Contrôles</a><a href="#vendeurs">Vendeurs</a><a href="#etals">Étals</a>
   </nav>
 </header>
+<div class="panel" id="login">
+  <h2>Connexion</h2>
+  <form id="loginf">
+    <div><label for="l-u">Nom d’utilisateur</label><input id="l-u" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+    <div><label for="l-p">Mot de passe</label><input id="l-p" type="password" required autocomplete="current-password"></div>
+    <div class="err" id="l-err" role="alert"></div>
+    <button>Se connecter</button>
+  </form>
+</div>
 <main>
 <div class="banner" id="banner"></div>
 
@@ -257,6 +273,7 @@ const actifs=()=>S.vendeurs.filter(v=>v.statut!=='suspendu').sort(byName);
 async function apiCall(method,qs,body){
   const r=await fetch('api.php?'+qs,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
   const j=await r.json().catch(()=>({error:'Réponse illisible du serveur PHP ('+r.status+').'}));
+  if(r.status===401){askLogin();throw {code:'auth'}}
   if(!r.ok||j.error)throw {code:'api',message:j.error||('Erreur '+r.status)};
   return j;
 }
@@ -279,6 +296,7 @@ async function del(col,id){
   try{await db.collection(col).doc(id).delete()}catch(e){fail(e);throw e}
 }
 function fail(e){
+  if(e&&e.code==='auth')return;
   if(e&&e.code==='api'){banner(e.message);return}
   if(e&&e.code==='invalid_argument'){readOnly=true;banner('Vous consultez ce registre en lecture seule : vos modifications ne sont pas enregistrées. Demandez au propriétaire un accès Contributeur.')}
   else if(e&&e.code==='quota_exceeded')banner('La base est pleine : supprimez d’anciens enregistrements avant d’en ajouter.');
@@ -483,12 +501,28 @@ addEventListener('hashchange',route);route();render();
 const conn=$('#conn');
 const timer=setTimeout(()=>{conn.textContent='Base injoignable pour l’instant';banner('Les données partagées ne répondent pas encore : ce qui s’affiche peut être incomplet.')},10000);
 let ready=0;
+/* connexion des agents (XAMPP seulement) */
+const locks=document.body.classList;
+function askLogin(){
+  if(locks.contains('ask'))return;
+  api=false;closeDlg();locks.add('locked','ask');conn.textContent='Non connecté';$('#logout').style.display='none';$('#l-u').focus();
+}
+async function openApi(){
+  try{await loadAll();api=true;conn.textContent='Base MySQL (XAMPP)';banner('');$('#logout').style.display='inline-block'}
+  catch(e){if(e&&e.code==='auth')return;conn.textContent='Base MySQL injoignable';banner((e&&e.code==='api'&&e.message)||'Le serveur PHP ne répond pas. Vérifiez qu’Apache et MySQL sont démarrés dans XAMPP.')}
+  locks.remove('locked','ask');
+}
+$('#loginf').onsubmit=async ev=>{ev.preventDefault();
+  $('#l-err').textContent='';
+  try{await apiCall('POST','action=login',{identifiant:$('#l-u').value.trim(),motdepasse:$('#l-p').value});$('#l-p').value='';await openApi()}
+  catch(e){$('#l-err').textContent=(e&&e.code==='api'&&e.message)||'Le serveur ne répond pas. Vérifiez qu’Apache et MySQL sont démarrés dans XAMPP.';$('#l-p').select()}
+};
+$('#logout').onclick=async()=>{try{await apiCall('POST','action=logout');location.reload()}catch(e){fail(e)}};
 (async()=>{
   if(!window.claude&&location.protocol.startsWith('http')){
-    clearTimeout(timer);
-    try{await loadAll();api=true;conn.textContent='Base MySQL (XAMPP)';banner('')}
-    catch(e){conn.textContent='Base MySQL injoignable';banner((e&&e.message)||'Le serveur PHP ne répond pas. Vérifiez qu’Apache et MySQL sont démarrés dans XAMPP.');return}
-    setInterval(()=>{if(!document.hidden&&!dlg.open)loadAll().catch(()=>{})},15000);
+    clearTimeout(timer);locks.add('locked');
+    await openApi();
+    setInterval(()=>{if(api&&!document.hidden&&!dlg.open)loadAll().catch(()=>{})},15000);
     return;
   }
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
